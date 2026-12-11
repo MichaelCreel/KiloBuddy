@@ -2723,7 +2723,7 @@ class KiloBuddyDashboard:
             button_font = ("StackSans Text Light", int(28 * WINDOW_SCALING))
 
             save_btn = ctk.CTkButton(button_row, text="Save", command=save_and_close, fg_color="#4CAF50", hover_color="#43A047", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
-            save_btn.pack(side="right", padx=(0, int(10 * WINDOW_SCALING)))
+            save_btn.pack(side="right", padx=(int(10 * WINDOW_SCALING), int(10 * WINDOW_SCALING)))
 
             close_btn = ctk.CTkButton(button_row, text="Close", command=settings_window.destroy, fg_color="#666666", hover_color="#555555", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
             close_btn.pack(side="right")
@@ -2814,7 +2814,7 @@ class KiloBuddyDashboard:
             show_next_item()
 
             next_btn = ctk.CTkButton(button_row, text="Next", command=show_next_item, fg_color="#4CAF50", hover_color="#43A047", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
-            next_btn.pack(side="right", padx=(0, int(10 * WINDOW_SCALING)))
+            next_btn.pack(side="right", padx=(int(10 * WINDOW_SCALING), int(10 * WINDOW_SCALING)))
 
             prev_btn = ctk.CTkButton(button_row, text="Previous", command=show_previous_item, fg_color="#666666", hover_color="#555555", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
             prev_btn.pack(side="right")
