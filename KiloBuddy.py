@@ -48,6 +48,7 @@ MANAGE_OLLAMA = False # Whether to manage Ollama startup and shutdown
 OLLAMA_THREAD = None # Thread to track Ollama process if managed
 WINDOW_SCALING = 1.0 # Scaling for the windows to match system scaling
 DANGEROUS_COMMANDS = ["sudo", "rm", "del", "erase", "dd", "diskpart", "format", "shutdown", "reboot", "poweroff", "mkfs", "reg delete", "sysctl -w", "launchctl", "iptables -F", "ufw disable", "netsh"]
+FIRST_LAUNCH = True # Whether this is the first time KiloBuddy has been launched
 
 # AI Variables
 API_TIMEOUT = 15 # Duration for API Response in seconds
@@ -2737,6 +2738,24 @@ class KiloBuddyDashboard:
             except:
                 pass
 
+    # Show a tutorial window to the user to explain how to use KiloBuddy
+    def show_tutorial(self):
+        try:
+            tutorial_window = ctk.CTkToplevel(self.root)
+            tutorial_window.title("KiloBuddy Tutorial")
+            scaled_w, scaled_h = int(900 * WINDOW_SCALING), int(720 * WINDOW_SCALING)
+            tutorial_window.geometry(f"{scaled_w}x{scaled_h}")
+            tutorial_window.configure(fg_color="#0B3147")
+            tutorial_window.transient(self.root)
+            tutorial_window.lift()
+            tutorial_window.update_idletasks()
+        except Exception as e:
+            print(f"ERROR: Failed to open tutorial window: {e}")
+            try:
+                tutorial_window.destroy()
+            except:
+                pass
+
     def update_output_display(self):
         self.output_text.delete("0.0", "end")
         history = getattr(CONVERSATION_HISTORY, "history", None)
@@ -2823,6 +2842,8 @@ class KiloBuddyDashboard:
         self.root.update()
         self.root.deiconify()
         self.root.focus_set()
+        if FIRST_LAUNCH:
+            self.show_tutorial()
 
     def close_dashboard(self):
         try:
@@ -3343,3 +3364,4 @@ if __name__ == "__main__":
 
     # Enter Tk event loop LAST
     DASHBOARD_ROOT.mainloop()
+
