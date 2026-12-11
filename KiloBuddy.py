@@ -2749,6 +2749,29 @@ class KiloBuddyDashboard:
             tutorial_window.transient(self.root)
             tutorial_window.lift()
             tutorial_window.update_idletasks()
+
+            main_label = ctk.CTkLabel(tutorial_window, text="Welcome to KiloBuddy!", font=ctk.CTkFont(family=self.stacksans_medium_family, size=int(28 * WINDOW_SCALING)), text_color="white")
+            main_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(20 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
+
+            scroll_frame = ctk.CTkScrollableFrame(tutorial_window, fg_color="#142A44", corner_radius=int(15 * WINDOW_SCALING))
+            scroll_frame.pack(fill="both", expand=True, padx=int(20 * WINDOW_SCALING), pady=(int(20 * WINDOW_SCALING), int(20 * WINDOW_SCALING)))
+
+            main_text = ctk.CTkLabel(scroll_frame, text="Testing text.", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), text_color="white")
+            main_text.pack(anchor="w", padx=int(10 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
+            
+            button_font = ("StackSans Text Light", int(28 * WINDOW_SCALING))
+
+            button_row = ctk.CTkFrame(tutorial_window, fg_color="transparent")
+            button_row.pack(fill="x", padx=int(20 * WINDOW_SCALING), pady=(0, int(20 * WINDOW_SCALING)))
+
+            # Show the next item in the tutorial
+            def show_next_item():
+                main_label.configure(text="Next item in the tutorial")
+                main_text.configure(text="Updated text for the next item in the tutorial")
+
+            next_btn = ctk.CTkButton(button_row, text="Save", command=show_next_item, fg_color="#4CAF50", hover_color="#43A047", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
+            next_btn.pack(side="right", padx=(0, int(10 * WINDOW_SCALING)))
+
         except Exception as e:
             print(f"ERROR: Failed to open tutorial window: {e}")
             try:
