@@ -2750,13 +2750,33 @@ class KiloBuddyDashboard:
             tutorial_window.lift()
             tutorial_window.update_idletasks()
 
-            main_label = ctk.CTkLabel(tutorial_window, text="Welcome to KiloBuddy!", font=ctk.CTkFont(family=self.stacksans_medium_family, size=int(28 * WINDOW_SCALING)), text_color="white")
+            current_item_index = 0
+
+            main_label_items = [
+                "Welcome to KiloBuddy",
+                "Using the Wake Word",
+                "Interacting with the Overlay",
+                "Interacting with the Overlay",
+                "Customizing KiloBuddy"
+            ]
+
+            main_text_items = [
+                "placeholder 1",
+                "placeholder 2",
+                "placeholder 3",
+                "placeholder 4",
+                "placeholder 5"
+            ]
+
+            main_image_items = []
+
+            main_label = ctk.CTkLabel(tutorial_window, text="", font=ctk.CTkFont(family=self.stacksans_medium_family, size=int(28 * WINDOW_SCALING)), text_color="white")
             main_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(20 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
 
             scroll_frame = ctk.CTkScrollableFrame(tutorial_window, fg_color="#142A44", corner_radius=int(15 * WINDOW_SCALING))
             scroll_frame.pack(fill="both", expand=True, padx=int(20 * WINDOW_SCALING), pady=(int(20 * WINDOW_SCALING), int(20 * WINDOW_SCALING)))
 
-            main_text = ctk.CTkLabel(scroll_frame, text="Testing text.", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), text_color="white")
+            main_text = ctk.CTkLabel(scroll_frame, text="", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), text_color="white")
             main_text.pack(anchor="w", padx=int(10 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
             
             button_font = ("StackSans Text Light", int(28 * WINDOW_SCALING))
@@ -2766,11 +2786,38 @@ class KiloBuddyDashboard:
 
             # Show the next item in the tutorial
             def show_next_item():
-                main_label.configure(text="Next item in the tutorial")
-                main_text.configure(text="Updated text for the next item in the tutorial")
+                nonlocal current_item_index
 
-            next_btn = ctk.CTkButton(button_row, text="Save", command=show_next_item, fg_color="#4CAF50", hover_color="#43A047", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
+                # Switch next to close if last item
+                if current_item_index >= len(main_label_items) - 1:
+                    next_btn.configure(text="Close", command=tutorial_window.destroy)
+
+                main_label.configure(text=main_label_items[current_item_index])
+                main_text.configure(text=main_text_items[current_item_index])
+                current_item_index += 1
+
+            def show_previous_item():
+                nonlocal current_item_index
+
+                if current_item_index > 0:
+                    current_item_index -= 2
+
+                # Switch next to next if 2nd to last element
+                if current_item_index == len(main_label_items) - 2:
+                    next_btn.configure(text="Next", command=show_next_item)
+
+                main_label.configure(text=main_label_items[current_item_index])
+                main_text.configure(text=main_text_items[current_item_index])
+                current_item_index += 1
+
+            # Update labels for the first item
+            show_next_item()
+
+            next_btn = ctk.CTkButton(button_row, text="Next", command=show_next_item, fg_color="#4CAF50", hover_color="#43A047", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
             next_btn.pack(side="right", padx=(0, int(10 * WINDOW_SCALING)))
+
+            prev_btn = ctk.CTkButton(button_row, text="Previous", command=show_previous_item, fg_color="#666666", hover_color="#555555", width=int(120 * WINDOW_SCALING), height=int(40 * WINDOW_SCALING), font=button_font)
+            prev_btn.pack(side="right")
 
         except Exception as e:
             print(f"ERROR: Failed to open tutorial window: {e}")
