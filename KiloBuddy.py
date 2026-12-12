@@ -2788,7 +2788,7 @@ The dashboard does not indicate whether KiloBuddy is currently running. KiloBudd
 The dashboard can be reopened at any time by launching the app again. To stop KiloBuddy, use the \"Stop KB\" button on the dashboard. This stops the assistant from running in the background and closes the app.""",
                 f"""KiloBuddy passively listens through the microphone for the wake word set in the installer.\n
 When this wake word is detected, a listening indicator will appear in the top left corner of the screen, indicating that KiloBuddy is listening to you speak.\n
-You can test this feature right now. Your wake word is \'{WAKE_WORD}\'. Try saying \"{WAKE_WORD}, hello\", and wait for a response from KiloBuddy.""",
+You can test this feature right now. Your wake word is '{WAKE_WORD}'. Try saying "{WAKE_WORD}, hello", and wait for a response from KiloBuddy.""",
                 """KiloBuddy has indicators that appear on the screen to inform you of its status. All indicators appear in the top left corner of the screen and are shown above other windows.\n
 The listening indicator, as discussed previously, shows when KiloBuddy heard the wake word, and is actively listening to you speak.\n
 The processing indicator shows when KiloBuddy is actively processing your request. This means that the model is generating a response.\n
@@ -2812,7 +2812,9 @@ https://github.com/MichaelCreel/KiloBuddy/issues\n
 This tutorial can be accessed again through the settings menu on the dashboard."""
             ]
 
-            main_image_items = [
+            self.main_image_items = [
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -2822,6 +2824,10 @@ This tutorial can be accessed again through the settings menu on the dashboard."
                 None,
                 None
             ]
+
+            tutorial_images = []
+            split_regex = re.compile(r"(\[\[img:\d+\]\])")
+            token_regex = re.compile(r"\[\[img:(\d+)\]\]")
 
             main_label = ctk.CTkLabel(tutorial_window, text="", font=ctk.CTkFont(family=self.stacksans_medium_family, size=int(28 * WINDOW_SCALING)), text_color="white")
             main_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(20 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
@@ -2834,6 +2840,23 @@ This tutorial can be accessed again through the settings menu on the dashboard."
             button_row = ctk.CTkFrame(tutorial_window, fg_color="transparent")
             button_row.pack(fill="x", padx=int(20 * WINDOW_SCALING), pady=(0, int(20 * WINDOW_SCALING)))
 
+            def render_rich_text(textbox, text, step_images, image_refs, base_dir="tutorial_images"):
+                textbox.delete("0.0", "end")
+                images = step_images if isinstance(step_images, (list, tuple)) else ([step_images] if step_images else [])
+
+                for part in split_regex.split(text):
+                    match = token_regex.fullmatch(part)
+                    if match:
+                        image_index = int(match.group(1))
+                        if 0 <= image_index < len(images):
+                                full_path = os.path.join(base_dir, images[image_index])
+                                print(full_path)
+                                photo = tk.PhotoImage(file=full_path)
+                                image_refs.append(photo)
+                                textbox._textbox.image_create("end", image=photo)
+                    elif part:
+                        textbox.insert("end", part)
+
             # Show the next item in the tutorial
             def show_next_item():
                 nonlocal current_item_index
@@ -2843,8 +2866,12 @@ This tutorial can be accessed again through the settings menu on the dashboard."
                     next_btn.configure(text="Close", command=tutorial_window.destroy)
 
                 main_label.configure(text=main_label_items[current_item_index])
-                main_text.delete("0.0", "end")
-                main_text.insert("0.0", main_text_items[current_item_index])
+                step_images = (
+                    self.main_image_items[current_item_index]
+                    if current_item_index < len(self.main_image_items) else None
+                )
+                render_rich_text(main_text, main_text_items[current_item_index], step_images, tutorial_images)
+
                 current_item_index += 1
 
             def show_previous_item():
@@ -2858,8 +2885,11 @@ This tutorial can be accessed again through the settings menu on the dashboard."
                     next_btn.configure(text="Next", command=show_next_item)
 
                 main_label.configure(text=main_label_items[current_item_index])
-                main_text.delete("0.0", "end")
-                main_text.insert("0.0", main_text_items[current_item_index])
+                step_images = (
+                    self.main_image_items[current_item_index]
+                    if current_item_index < len(self.main_image_items) else None
+                )
+                render_rich_text(main_text, main_text_items[current_item_index], step_images, tutorial_images)
                 current_item_index += 1
 
             # Update labels for the first item
