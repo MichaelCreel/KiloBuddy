@@ -2785,23 +2785,23 @@ KiloBuddy is able to assist with many common tasks on your system, such as readi
 This tutorial will guide you through the features and usage of the app, helping you get the best from KiloBuddy. The items in this tutorial are scrollable, so make sure to scroll through all content to not miss any information.""",
                 """The dashboard is the management interface for KiloBuddy. It allows you to access your settings, view recent messages, and stop the assistant. The dashboard is displayed every time you launch the application.\n
 The dashboard does not indicate whether KiloBuddy is currently running. KiloBuddy runs in the background continuously, even when the dashboard is closed. This means that you can close the dashboard and KiloBuddy will continue to function normally.\n
-The dashboard can be reopened at any time by launching the app again. To stop KiloBuddy, use the \"Stop KB\" button on the dashboard. This stops the assistant from running in the background and closes the app.""",
+The dashboard can be reopened at any time by launching the app again. To stop KiloBuddy, use the \"Stop KB\" button on the dashboard. This stops the assistant from running in the background and closes the app. [[img:0]]""",
                 f"""KiloBuddy passively listens through the microphone for the wake word set in the installer.\n
 When this wake word is detected, a listening indicator will appear in the top left corner of the screen, indicating that KiloBuddy is listening to you speak.\n
 You can test this feature right now. Your wake word is '{WAKE_WORD}'. Try saying "{WAKE_WORD}, hello", and wait for a response from KiloBuddy.""",
                 """KiloBuddy has indicators that appear on the screen to inform you of its status. All indicators appear in the top left corner of the screen and are shown above other windows.\n
-The listening indicator, as discussed previously, shows when KiloBuddy heard the wake word, and is actively listening to you speak.\n
-The processing indicator shows when KiloBuddy is actively processing your request. This means that the model is generating a response.\n
-The executing indicator shows when a tool is running a task on your system. This indicates when a change is being made on your system. You may never see this indicator, as many tools are completed quickly.""",
+The listening indicator, as discussed previously, shows when KiloBuddy heard the wake word, and is actively listening to you speak.\n[[img:0]]\n
+The processing indicator shows when KiloBuddy is actively processing your request. This means that the model is generating a response.\n[[img:1]]\n
+The executing indicator shows when a tool is running a task on your system. This indicates when a change is being made on your system. You may never see this indicator, as many tools are completed quickly.\n[[img:2]]""",
                 """The overlay is a visual way for KiloBuddy to send responses.\n
 This overlay appears on the screen when KiloBuddy has generated a response. It contains the text the model produced in response to your command. This overlay is shown above other windows.\n
 The overlay disappears automatically after a period of time. This keeps fresh information visible on the screen and prevents old information from occupying space. This time period is adjusted based on the length of the response.\n
-The overlay operates in a queue. The oldest response will be displayed first, followed by newer responses. Multiple responses are displayed one at a time, not on top of each other.""",
+The overlay operates in a queue. The oldest response will be displayed first, followed by newer responses. Multiple responses are displayed one at a time, not on top of each other.\n[[img:0]]""",
                 """The overlay has a few simple interactions that make it easy to use.\n
 The overlay has a maximum size, and does not automatically scroll. You can scroll through the overlay using your mouse or touchpad to show information that does not fit within the visible area.\n
 The overlay can be dismissed by double-clicking anywhere on the overlay. This removes the current overlay from the screen and will display later responses in the queue.""",
                 """Since the overlay can contain wanted information, the text in the overlay is selectable and can be copied.\n
-Just click and drag to select the text you want to copy, press Ctrl + C to copy it, and you can paste it later with Ctrl + V.""",
+Just click and drag to select the text you want to copy, press Ctrl + C to copy it, and you can paste it later with Ctrl + V.\n[[img:0]]""",
                 """KiloBuddy stores recent messages between you and the assistant. This acts as short-term memory for the assistant, allowing it to provide relevant responses based on the conversation history.\n
 If you find the memory too short, you can adjust the 'Conversation Messages' setting to increase the number of recent messages stored. Keep in mind that increasing the conversation memory can impact computer performance and will consume more tokens.""",
                 """Your settings can be changed at any time through the settings menu, opened from the settings button on the dashboard.\n
@@ -2814,12 +2814,12 @@ This tutorial can be accessed again through the settings menu on the dashboard."
 
             self.main_image_items = [
                 None,
+                ["dashboard.png"],
                 None,
+                ["listening_ind.png", "processing_ind.png", "executing_ind.png"],
+                ["overlay.png"],
                 None,
-                None,
-                None,
-                None,
-                None,
+                ["overlay_highlight.png"],
                 None,
                 None,
                 None
@@ -2850,7 +2850,6 @@ This tutorial can be accessed again through the settings menu on the dashboard."
                         image_index = int(match.group(1))
                         if 0 <= image_index < len(images):
                                 full_path = os.path.join(base_dir, images[image_index])
-                                print(full_path)
                                 photo = tk.PhotoImage(file=full_path)
                                 image_refs.append(photo)
                                 textbox._textbox.image_create("end", image=photo)
