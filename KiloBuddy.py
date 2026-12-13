@@ -614,10 +614,22 @@ def load_max_messages(line):
         MAX_MESSAGES = 16
         return False
 
+def load_first_launch(line):
+    global FIRST_LAUNCH
+    value = line.split(":", 1)[1].strip()
+    try:
+        FIRST_LAUNCH = value.lower() == "true"
+        print(f"INFO: Loaded First Launch: {FIRST_LAUNCH}")
+        return True
+    except Exception as e:
+        print(f"ERROR: Failed to parse first launch setting: {e}\nERROR 155")
+        FIRST_LAUNCH = True
+        return False
+
 def load_settings():
     global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES
     success_count = 0
-    total_settings = 10
+    total_settings = 11
 
     try:
         with open(get_source_path("settings"), "r") as f:
@@ -631,6 +643,7 @@ def load_settings():
             "\n    -chatgpt_api_key: [empty]" \
             "\n    -claude_api_key: [empty]" \
             "\n    -manage_ollama: false" \
+            "\n    -first_launch: true" \
             "\nWARN 313")
             return False
             
@@ -691,6 +704,11 @@ def load_settings():
                     success_count += 1
                 else:
                     print("WARNING: Failed to properly initialize max messages.\n    -Falling back to default 16.\nWARN 319")
+            elif line.startswith("first_launch:"):
+                if load_first_launch(line):
+                    success_count += 1
+                else:
+                    print("WARNING: Failed to properly initialize first launch setting.\n    -Falling back to default 'true'.\nWARN 320")
                     
     except FileNotFoundError:
         print("ERROR: Settings file not found.\nERROR 146")
@@ -720,6 +738,7 @@ def save_settings():
             f.write(f"chatgpt_api_key: {CHATGPT_API_KEY}\n")
             f.write(f"claude_api_key: {CLAUDE_API_KEY}\n")
             f.write(f"manage_ollama: {MANAGE_OLLAMA}\n")
+            f.write(f"first_launch: {FIRST_LAUNCH}\n")
         with open(get_source_path("updates"), "w") as f:
             f.write(f"{UPDATES}\n")
         print("INFO: Successfully saved settings.")
@@ -2856,13 +2875,19 @@ This tutorial can be accessed again through the settings menu on the dashboard."
                     elif part:
                         textbox.insert("end", part)
 
+            def close_tutorial():
+                tutorial_window.destroy()
+                global FIRST_LAUNCH
+                FIRST_LAUNCH = False
+                save_settings()
+
             # Show the next item in the tutorial
             def show_next_item():
                 nonlocal current_item_index
 
                 # Switch next to close if last item
                 if current_item_index >= len(main_label_items) - 1:
-                    next_btn.configure(text="Close", command=tutorial_window.destroy)
+                    next_btn.configure(text="Close", command=close_tutorial)
 
                 main_label.configure(text=main_label_items[current_item_index])
                 step_images = (
