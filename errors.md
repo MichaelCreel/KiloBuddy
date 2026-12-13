@@ -173,6 +173,9 @@
 154 - Failed to parse max messages.
     This means that the script had an unknown error while reading the max messages from 'settings'. The app will fallback to the default max messages and will not fail.
 
+155 - Failed to parse first launch setting.
+    This means that the script had an unknown error while reading the first launch setting from 'settings'. The app will fallback to the default 'true' and will not fail.
+
 # WARN (301+)
 
 301 - Failed to properly retrieve update type preference.
@@ -231,3 +234,6 @@
 
 319 - Failed to properly initialize max messages.
     This means that the script failed to read the max messages from the 'settings' file. The app will fallback to the default '16' and will not fail.
+
+320 - Failed to properly initialize first launch setting.
+    This means that the script failed to read the first launch setting from the 'settings' file. The app will fallback to the default 'true' and will not fail.
