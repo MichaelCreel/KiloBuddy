@@ -2739,7 +2739,10 @@ class KiloBuddyDashboard:
                 command = lambda: self.show_tutorial()
             )
             show_tutorial_btn.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(10 * WINDOW_SCALING)))
-            
+
+            version_label = ctk.CTkLabel(scroll_frame, text=f"Version: {VERSION}", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(20 * WINDOW_SCALING)), text_color="#818181")
+            version_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
+
             status_label = ctk.CTkLabel(settings_window, text="", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), text_color="#FFEE58")
             status_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
 
