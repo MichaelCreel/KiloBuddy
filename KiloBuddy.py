@@ -3212,17 +3212,6 @@ def show_dashboard():
     global DASHBOARD_ROOT
     dashboard = KiloBuddyDashboard(DASHBOARD_ROOT)
     dashboard.show()
-    # try:
-    #     base_dir = os.path.dirname(os.path.abspath(__file__))
-    #     StackSans_EL = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-ExtraLight.ttf"), size=9)
-    #     StackSans_L = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-Light.ttf"), size=12)
-    #     StackSans_M = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-Medium.ttf"), size=22)
-    # except:
-    #     StackSans_EL = ("Arial", 10)
-    #     StackSans_L = ("Arial", 12)
-    #     StackSans_M = ("Arial", 22)
-    # dashboard = KiloBuddyDashboard()
-    # dashboard.run()
 
 # Show failure notification popup
 def show_failure_notification(message):
