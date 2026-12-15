@@ -2619,6 +2619,16 @@ class KiloBuddyDashboard:
                 "Enter the number of characters at which truncation should start.\n\nTruncation happens in the middle, leaving the start and end intact.\n\nDecrease this value if reading files is causing errors.\n\nThis setting only affects the model and is not visible to you. Must be an integer greater than 0."
             )
 
+            inactivity_label = make_label("Inactivity Timeout (Minutes)")
+            inactivity_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
+            inactivity_entry = ctk.CTkEntry(scroll_frame, width=int(560 * WINDOW_SCALING), font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), fg_color="#0B3147", text_color="white", placeholder_text="60")
+            inactivity_entry.insert(0, str(INACTIVITY_TIMEOUT))
+            inactivity_entry.pack(padx=int(20 * WINDOW_SCALING), pady=(0, int(10 * WINDOW_SCALING)))
+            self.HoverToolTip(
+                inactivity_entry,
+                "Enter the number of minutes of inactivity before local models are unloaded.\n\nThis frees up system resources when the assistant has been idle for a while.\n\nMust be an integer greater than or equal to -1. A value of -1 never unloads the models."
+            )
+
             gemini_label = make_label("Gemini API Key")
             gemini_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
             gemini_entry = ctk.CTkEntry(scroll_frame, width=int(560 * WINDOW_SCALING), font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), fg_color="#0B3147", text_color="white", placeholder_text="Gemini API Key", show="~")
@@ -2746,6 +2756,7 @@ class KiloBuddyDashboard:
                 manage_ollama_value = manage_ollama_var.get()
                 update_pref_value = update_pref_var.get()
                 new_scaling_value = new_scaling_multiplier
+                inactivity_value = inactivity_entry.get().strip()
 
                 if not preference_value:
                     status_label.configure(text="AI provider preference may not be empty.")
@@ -2791,6 +2802,14 @@ class KiloBuddyDashboard:
                     status_label.configure(text="Max turns must be an integer greater than 0.")
                     return
 
+                try:
+                    inactivity_int = int(inactivity_value)
+                    if inactivity_int < -1:
+                        raise ValueError
+                except ValueError:
+                    status_label.configure(text="Inactivity timeout must be an integer greater than or equal to -1.")
+                    return
+
                 if gemini_value and (" " in gemini_value or len(gemini_value) < 20):
                     status_label.configure(text="Gemini key must be at least 20 chars or blank.")
                     return
@@ -2805,7 +2824,7 @@ class KiloBuddyDashboard:
                     status_label.configure(text="Window scaling must be between 0.1 and 2.0.")
                     return
 
-                global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS, WINDOW_SCALING_MULTIPLIER
+                global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS, WINDOW_SCALING_MULTIPLIER, INACTIVITY_TIMEOUT
                 AI_PREFERENCE = ", ".join(parsed)
                 WAKE_WORD = wake_value
                 API_TIMEOUT = timeout_int
@@ -2817,6 +2836,7 @@ class KiloBuddyDashboard:
                 TRUNCATION_LENGTH = truncation_int
                 MAX_MESSAGES = max_messages_int
                 MAX_TURNS = max_turns_int
+                INACTIVITY_TIMEOUT = inactivity_int
 
                 if new_scaling_value != WINDOW_SCALING_MULTIPLIER:
                     WINDOW_SCALING_MULTIPLIER = new_scaling_value
