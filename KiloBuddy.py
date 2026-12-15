@@ -645,10 +645,27 @@ def load_window_scaling_multiplier(line):
         WINDOW_SCALING_MULTIPLIER = 1.0
         return False
 
+def load_inactivity_timeout(line):
+    global INACTIVITY_TIMEOUT
+    value = line.split(":", 1)[1].strip()
+    try:
+        timeout_int = int(value)
+        if timeout_int < -1:
+            print(f"ERROR: Invalid inactivity timeout value '{value}'.\nERROR 158")
+            timeout_int = 60
+            return False
+        INACTIVITY_TIMEOUT = timeout_int
+        print(f"INFO: Loaded Inactivity Timeout: {INACTIVITY_TIMEOUT} minutes")
+        return True
+    except Exception as e:
+        print(f"ERROR: Failed to parse inactivity timeout: {e}\nERROR 159")
+        INACTIVITY_TIMEOUT = 60
+        return False
+
 def load_settings():
-    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES, WINDOW_SCALING_MULTIPLIER
+    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES, WINDOW_SCALING_MULTIPLIER, INACTIVITY_TIMEOUT
     success_count = 0
-    total_settings = 12
+    total_settings = 13
 
     try:
         with open(get_source_path("settings"), "r") as f:
@@ -733,7 +750,12 @@ def load_settings():
                     success_count += 1
                 else:
                     print("WARNING: Failed to properly initialize window scaling multiplier.\n    -Falling back to default 1.0.\nWARN 321")
-            
+            elif line.startswith("inactivity_timeout:"):
+                if load_inactivity_timeout(line):
+                    success_count += 1
+                else:
+                    print("WARNING: Failed to properly initialize inactivity timeout.\n    -Falling back to default 60 minutes.\nWARN 322")
+        
     except FileNotFoundError:
         print("ERROR: Settings file not found.\nERROR 146")
         return False
