@@ -3503,13 +3503,13 @@ def check_for_updates():
         print(f"ERROR: Failed to check for updates: {e}\nERROR 140")
         return None
 
-# Main Method that controls KiloBuddy
+# Handle termination signals
 def handle_signal(signum, frame):
     print(f"\nINFO: Signal {signum} received, stopping KiloBuddy...")
     request_kilobuddy_stop()
     sys.exit(0)
 
-
+# Main Method that controls KiloBuddy
 def main():
     if not initialize():
         print("FATAL: Failed to initialize KiloBuddy. Exiting.\nFATAL 2")
