@@ -47,6 +47,7 @@ UPDATES = "release" # The type of updates to check for, "release", "pre-release"
 MANAGE_OLLAMA = False # Whether to manage Ollama startup and shutdown
 OLLAMA_THREAD = None # Thread to track Ollama process if managed
 WINDOW_SCALING = 1.0 # Scaling for the windows to match system scaling
+WINDOW_SCALING_MULTIPLIER = 1.0 # Multiplier to customize the window scaling
 DANGEROUS_COMMANDS = ["sudo", "rm", "del", "erase", "dd", "diskpart", "format", "shutdown", "reboot", "poweroff", "mkfs", "reg delete", "sysctl -w", "launchctl", "iptables -F", "ufw disable", "netsh"]
 FIRST_LAUNCH = True # Whether this is the first time KiloBuddy has been launched
 
@@ -626,10 +627,27 @@ def load_first_launch(line):
         FIRST_LAUNCH = True
         return False
 
+def load_window_scaling_multiplier(line):
+    global WINDOW_SCALING_MULTIPLIER
+    value = line.split(":", 1)[1].strip()
+    try:
+        multiplier_float = float(value)
+        if multiplier_float <= 0.1:
+            print(f"ERROR: Invalid window scaling multiplier value '{value}'.\nERROR 156")
+            multiplier_float = 1.0
+            return False
+        WINDOW_SCALING_MULTIPLIER = multiplier_float
+        print(f"INFO: Loaded Window Scaling Multiplier: {WINDOW_SCALING_MULTIPLIER}")
+        return True
+    except Exception as e:
+        print(f"ERROR: Failed to parse window scaling multiplier: {e}\nERROR 157")
+        WINDOW_SCALING_MULTIPLIER = 1.0
+        return False
+
 def load_settings():
-    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES
+    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES, WINDOW_SCALING_MULTIPLIER
     success_count = 0
-    total_settings = 11
+    total_settings = 12
 
     try:
         with open(get_source_path("settings"), "r") as f:
@@ -709,7 +727,12 @@ def load_settings():
                     success_count += 1
                 else:
                     print("WARNING: Failed to properly initialize first launch setting.\n    -Falling back to default 'true'.\nWARN 320")
-                    
+            elif line.startswith("window_scaling_multiplier:"):
+                if load_window_scaling_multiplier(line):
+                    success_count += 1
+                else:
+                    print("WARNING: Failed to properly initialize window scaling multiplier.\n    -Falling back to default 1.0.\nWARN 321")
+            
     except FileNotFoundError:
         print("ERROR: Settings file not found.\nERROR 146")
         return False
@@ -3468,7 +3491,7 @@ def populate_scaling():
             logical_dpi = screen.logicalDotsPerInch()
             app.quit()
             base_dpi = 192.0 # Logical DPI the interface was designed for
-            WINDOW_SCALING = logical_dpi / base_dpi
+            WINDOW_SCALING = WINDOW_SCALING_MULTIPLIER * (logical_dpi / base_dpi)
             print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
         else:
             WINDOW_SCALING = 1.0
