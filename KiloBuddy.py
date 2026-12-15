@@ -62,6 +62,7 @@ INITIAL_PROMPT = "Return 'Initial Prompt not loaded'." # Prompt for initial AI A
 TRUNCATION_LENGTH = 800 # The length of content at which truncation begins
 MAX_TURNS = 10 # Maximum number of turns the AI can have in one run
 MAX_MESSAGES = 16 # Maximum number of messages saved in the conversation counting tools and output
+INACTIVITY_TIMEOUT = 60 # The time in minutes that local models will remain loaded
 USER_INTENT = "" # Store the last user command for AI use
 CONVERSATION_HISTORY = None # Store conversation history for better model context
 LAST_OUTPUT = "No previous output...\n\nType a task to fulfill below." # Store the last output by the AI that was designated for the user
@@ -972,6 +973,7 @@ def local_generate(input_prompt, model_name):
                     "messages": [{"role": "user", "content": input_prompt}],
                     "tools": TOOLS,
                     "stream": False,
+                    "keep_alive": INACTIVITY_TIMEOUT * 60,
                     "options": {"temperature": 0.5}
                 },
                 timeout=(API_TIMEOUT, API_TIMEOUT)
