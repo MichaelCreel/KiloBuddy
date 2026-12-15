@@ -2540,7 +2540,7 @@ class KiloBuddyDashboard:
 
     def open_settings_window(self):
         try:
-            global WINDOW_SCALING
+            global WINDOW_SCALING, VERSION
             settings_window = ctk.CTkToplevel(self.root)
             settings_window.title("KiloBuddy Settings")
             scaled_w, scaled_h = int(620 * WINDOW_SCALING), int(805 * WINDOW_SCALING)
@@ -3550,6 +3550,19 @@ def start_voice_listening():
 # Retrieves the system scaling and returns a scaling factor
 def populate_scaling():
     global WINDOW_SCALING, WINDOW_SCALING_MULTIPLIER
+
+    # Retrieves the logical DPI used in the system
+    def get_logical_dpi():
+        if platform.system() == "Linux":
+            try:
+                full = subprocess.run(["xrdb", "-query"], check=True, capture_output=True, text=True)
+                for line in full.stdout.splitlines():
+                    if line.startswith("Xft.dpi:"):
+                        return float(line.split(":")[1].strip())
+            except Exception as e:
+                print(f"WARNING: Failed to retrieve logical DPI: {e}")
+                return 96.0
+
     try:
         if platform.system() != "Darwin":
             from PyQt5.QtWidgets import QApplication
@@ -3559,6 +3572,8 @@ def populate_scaling():
             app.quit()
             base_dpi = 192.0 # Logical DPI the interface was designed for
             WINDOW_SCALING = WINDOW_SCALING_MULTIPLIER * (logical_dpi / base_dpi)
+            t = get_logical_dpi()
+            print(t)
             print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
         else:
             WINDOW_SCALING = 1.0
