@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import subprocess
+import sys
 import time
 import venv
 import os
@@ -247,9 +248,24 @@ def ask_update_preferences(install_dir):
     
     return preference["value"]
 
+# Check if environments needs to be rebuilt (python version mismatch)
+def needs_rebuild(venv_path):
+    cfg = os.path.join(venv_path, "pyvenv.cfg")
+    if not os.path.exists(cfg):
+        return True
+    with open(cfg, "r") as f:
+        for line in f:
+            if line.startswith("version"):
+                version = line.split("=")[1].strip()
+                current = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+                return version != current
+    return True
+
 # Create a virtual environment for the app
 def create_virtual_env(install_dir):
     venv_path = os.path.join(install_dir, "kilobuddy_env")
+    if needs_rebuild(venv_path):
+        shutil.rmtree(venv_path, ignore_errors=True)
     print(f"Creating virtual environment at: {venv_path}")
     venv.create(venv_path, with_pip=True)
     return venv_path
@@ -1182,10 +1198,9 @@ def run_gui_installer():
                 
                 # Create virtual environment if it doesn't exist
                 venv_path = os.path.join(install_dir, "kilobuddy_env")
-                if not os.path.exists(venv_path):
-                    progress['value'] = 10
-                    root.update_idletasks()
-                    create_virtual_env(install_dir)
+                progress['value'] = 10
+                root.update_idletasks()
+                create_virtual_env(install_dir)
                 
                 # Use the virtual environment python
                 python_path = os.path.join(venv_path, "bin", "python") if platform.system() != "Windows" else os.path.join(venv_path, "Scripts", "python.exe")
@@ -1199,6 +1214,9 @@ def run_gui_installer():
                         result = subprocess.run([python_path, "-m", "pip", "install", "--prefer-binary", package], capture_output = True, text = True, check = True)
                     except subprocess.CalledProcessError as e:
                         error_message = (e.stderr or "") + "\n" + (e.stdout or "") + "\n" + str(e)
+                        log_path = os.path.expanduser("~/Desktop/error.log")
+                        with open(log_path, "w") as f:
+                            f.write(python_path + "\n" + error_message)
                         if any(keyword in error_message.lower() for keyword in ["openssl", "openssl-sys", "openssl.pc"]) and platform.system() == "Darwin":
                             print("OpenSSL is required for this package. Attempting to install...")
                             try:
