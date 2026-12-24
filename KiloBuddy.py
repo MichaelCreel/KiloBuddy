@@ -3562,21 +3562,24 @@ def populate_scaling():
             except Exception as e:
                 print(f"WARNING: Failed to retrieve logical DPI: {e}")
                 return 96.0
+        if platform.system() == "Windows":
+            try:
+                ctypes.windll.user32.SetProcessDpiAwarenessContext(-4)
+            except Exception as e:
+                try:
+                    ctypes.windll.user32.SetProcessDPIAware(2)
+                except Exception as e:
+                    print(f"WARNING: Failed to set DPI awareness: {e}")
+            return ctypes.windll.user32.GetDpiForSystem()
+        if platform.system() == "Darwin":
+            return 192.0 # gives window scaling 1
+        return 96.0
 
     try:
-        if platform.system() != "Darwin":
-            from PyQt5.QtWidgets import QApplication
-            app = QApplication([])
-            screen = app.primaryScreen()
-            logical_dpi = screen.logicalDotsPerInch()
-            app.quit()
-            base_dpi = 192.0 # Logical DPI the interface was designed for
-            WINDOW_SCALING = WINDOW_SCALING_MULTIPLIER * (logical_dpi / base_dpi)
-            t = get_logical_dpi()
-            print(t)
-            print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
-        else:
-            WINDOW_SCALING = 1.0
+        logical_dpi = get_logical_dpi()
+        base_dpi = 192.0 # Logical DPI the interface was designed for
+        WINDOW_SCALING = WINDOW_SCALING_MULTIPLIER * (logical_dpi / base_dpi)
+        print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
     except Exception as e:
         print(f"WARNING: Failed to retrieve system scaling: {e}\nWARN 316")
         WINDOW_SCALING = 1.0
