@@ -334,7 +334,8 @@ def init_vosk():
             samplerate = 16000,
             channels = 1,
             dtype = "int16",
-            blocksize = 4096
+            blocksize = 4096,
+            device = "Default Source"
         )
         audio_stream.start()
         return True
