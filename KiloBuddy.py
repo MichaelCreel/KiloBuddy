@@ -47,6 +47,7 @@ UPDATES = "release" # The type of updates to check for, "release", "pre-release"
 MANAGE_OLLAMA = False # Whether to manage Ollama startup and shutdown
 OLLAMA_THREAD = None # Thread to track Ollama process if managed
 WINDOW_SCALING = 1.0 # Scaling for the windows to match system scaling
+WINDOW_SCALING_MULTIPLIER = 1.0 # Multiplier to customize the window scaling
 DANGEROUS_COMMANDS = ["sudo", "rm", "del", "erase", "dd", "diskpart", "format", "shutdown", "reboot", "poweroff", "mkfs", "reg delete", "sysctl -w", "launchctl", "iptables -F", "ufw disable", "netsh"]
 FIRST_LAUNCH = True # Whether this is the first time KiloBuddy has been launched
 
@@ -61,6 +62,7 @@ INITIAL_PROMPT = "Return 'Initial Prompt not loaded'." # Prompt for initial AI A
 TRUNCATION_LENGTH = 800 # The length of content at which truncation begins
 MAX_TURNS = 10 # Maximum number of turns the AI can have in one run
 MAX_MESSAGES = 16 # Maximum number of messages saved in the conversation counting tools and output
+INACTIVITY_TIMEOUT = 60 # The time in minutes that local models will remain loaded
 USER_INTENT = "" # Store the last user command for AI use
 CONVERSATION_HISTORY = None # Store conversation history for better model context
 LAST_OUTPUT = "No previous output...\n\nType a task to fulfill below." # Store the last output by the AI that was designated for the user
@@ -332,7 +334,8 @@ def init_vosk():
             samplerate = 16000,
             channels = 1,
             dtype = "int16",
-            blocksize = 4096
+            blocksize = 4096,
+            device = "Default Source"
         )
         audio_stream.start()
         return True
@@ -626,10 +629,44 @@ def load_first_launch(line):
         FIRST_LAUNCH = True
         return False
 
+def load_window_scaling_multiplier(line):
+    global WINDOW_SCALING_MULTIPLIER
+    value = line.split(":", 1)[1].strip()
+    try:
+        multiplier_float = float(value)
+        if multiplier_float <= 0.1:
+            print(f"ERROR: Invalid window scaling multiplier value '{value}'.\nERROR 156")
+            multiplier_float = 1.0
+            return False
+        WINDOW_SCALING_MULTIPLIER = multiplier_float
+        print(f"INFO: Loaded Window Scaling Multiplier: {WINDOW_SCALING_MULTIPLIER}")
+        return True
+    except Exception as e:
+        print(f"ERROR: Failed to parse window scaling multiplier: {e}\nERROR 157")
+        WINDOW_SCALING_MULTIPLIER = 1.0
+        return False
+
+def load_inactivity_timeout(line):
+    global INACTIVITY_TIMEOUT
+    value = line.split(":", 1)[1].strip()
+    try:
+        timeout_int = int(value)
+        if timeout_int < -1:
+            print(f"ERROR: Invalid inactivity timeout value '{value}'.\nERROR 158")
+            timeout_int = 60
+            return False
+        INACTIVITY_TIMEOUT = timeout_int
+        print(f"INFO: Loaded Inactivity Timeout: {INACTIVITY_TIMEOUT} minutes")
+        return True
+    except Exception as e:
+        print(f"ERROR: Failed to parse inactivity timeout: {e}\nERROR 159")
+        INACTIVITY_TIMEOUT = 60
+        return False
+
 def load_settings():
-    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES
+    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, MAX_TURNS, MAX_MESSAGES, WINDOW_SCALING_MULTIPLIER, INACTIVITY_TIMEOUT
     success_count = 0
-    total_settings = 11
+    total_settings = 13
 
     try:
         with open(get_source_path("settings"), "r") as f:
@@ -709,7 +746,17 @@ def load_settings():
                     success_count += 1
                 else:
                     print("WARNING: Failed to properly initialize first launch setting.\n    -Falling back to default 'true'.\nWARN 320")
-                    
+            elif line.startswith("window_scaling_multiplier:"):
+                if load_window_scaling_multiplier(line):
+                    success_count += 1
+                else:
+                    print("WARNING: Failed to properly initialize window scaling multiplier.\n    -Falling back to default 1.0.\nWARN 321")
+            elif line.startswith("inactivity_timeout:"):
+                if load_inactivity_timeout(line):
+                    success_count += 1
+                else:
+                    print("WARNING: Failed to properly initialize inactivity timeout.\n    -Falling back to default 60 minutes.\nWARN 322")
+        
     except FileNotFoundError:
         print("ERROR: Settings file not found.\nERROR 146")
         return False
@@ -725,7 +772,7 @@ def load_settings():
     return True
 
 def save_settings():
-    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS
+    global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS, WINDOW_SCALING_MULTIPLIER
     try:
         with open(get_source_path("settings"), "w") as f:
             f.write(f"preference: {AI_PREFERENCE}\n")
@@ -739,6 +786,7 @@ def save_settings():
             f.write(f"claude_api_key: {CLAUDE_API_KEY}\n")
             f.write(f"manage_ollama: {MANAGE_OLLAMA}\n")
             f.write(f"first_launch: {FIRST_LAUNCH}\n")
+            f.write(f"window_scaling_multiplier: {WINDOW_SCALING_MULTIPLIER}\n")
         with open(get_source_path("updates"), "w") as f:
             f.write(f"{UPDATES}\n")
         print("INFO: Successfully saved settings.")
@@ -948,6 +996,7 @@ def local_generate(input_prompt, model_name):
                     "messages": [{"role": "user", "content": input_prompt}],
                     "tools": TOOLS,
                     "stream": False,
+                    "keep_alive": INACTIVITY_TIMEOUT * 60,
                     "options": {"temperature": 0.5}
                 },
                 timeout=(API_TIMEOUT, API_TIMEOUT)
@@ -2492,7 +2541,7 @@ class KiloBuddyDashboard:
 
     def open_settings_window(self):
         try:
-            global WINDOW_SCALING
+            global WINDOW_SCALING, VERSION
             settings_window = ctk.CTkToplevel(self.root)
             settings_window.title("KiloBuddy Settings")
             scaled_w, scaled_h = int(620 * WINDOW_SCALING), int(805 * WINDOW_SCALING)
@@ -2571,6 +2620,16 @@ class KiloBuddyDashboard:
                 "Enter the number of characters at which truncation should start.\n\nTruncation happens in the middle, leaving the start and end intact.\n\nDecrease this value if reading files is causing errors.\n\nThis setting only affects the model and is not visible to you. Must be an integer greater than 0."
             )
 
+            inactivity_label = make_label("Inactivity Timeout (Minutes)")
+            inactivity_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
+            inactivity_entry = ctk.CTkEntry(scroll_frame, width=int(560 * WINDOW_SCALING), font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), fg_color="#0B3147", text_color="white", placeholder_text="60")
+            inactivity_entry.insert(0, str(INACTIVITY_TIMEOUT))
+            inactivity_entry.pack(padx=int(20 * WINDOW_SCALING), pady=(0, int(10 * WINDOW_SCALING)))
+            self.HoverToolTip(
+                inactivity_entry,
+                "Enter the number of minutes of inactivity before local models are unloaded.\n\nThis frees up system resources when the assistant has been idle for a while.\n\nMust be an integer greater than or equal to -1. A value of -1 never unloads the models."
+            )
+
             gemini_label = make_label("Gemini API Key")
             gemini_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
             gemini_entry = ctk.CTkEntry(scroll_frame, width=int(560 * WINDOW_SCALING), font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), fg_color="#0B3147", text_color="white", placeholder_text="Gemini API Key", show="~")
@@ -2599,6 +2658,27 @@ class KiloBuddyDashboard:
             self.HoverToolTip(
                 claude_entry,
                 "Enter your Claude API key.\n\nThis key allows the app to interact with Anthropic/Claude and generate responses."
+            )
+
+            new_scaling_multiplier = round(float(WINDOW_SCALING_MULTIPLIER), 1)
+            # Change the new scaling multiplier
+            def on_scaling_slider_change(value):
+                nonlocal new_scaling_multiplier
+                new_scaling_multiplier = round(float(value), 1)
+                scaling_value_label.configure(text=f"{new_scaling_multiplier}")
+
+            scaling_label = make_label("Window Scaling")
+            scaling_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(4 * WINDOW_SCALING)))
+            slider_row = ctk.CTkFrame(scroll_frame, fg_color = "transparent")
+            slider_row.pack(fill="x", padx=int(20 * WINDOW_SCALING), pady=(0, int(10 * WINDOW_SCALING)))
+            scaling_slider = ctk.CTkSlider(slider_row, from_=0.5, to=2.0, number_of_steps=14, command = on_scaling_slider_change, height = int(25 * WINDOW_SCALING), button_length = 0)
+            scaling_slider.set(round(float(WINDOW_SCALING_MULTIPLIER), 1))
+            scaling_slider.pack(side="left", fill="x", expand=True, padx=(0, int(10 * WINDOW_SCALING)))
+            scaling_value_label = ctk.CTkLabel(slider_row, text=f"{round(float(WINDOW_SCALING_MULTIPLIER), 1)}", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(24 * WINDOW_SCALING)), text_color="white")
+            scaling_value_label.pack(side="right")
+            self.HoverToolTip(
+                scaling_slider,
+                "Adjust the scaling of windows and text in the app.\n\nThis affects all windows and text, including the overlay, status indicators, dashboard, settings, and tutorial.\n\nThis will only take effect on new windows after saving. New overlays or status indicators will use the new scaling, but the settings window and dashboard must be closed and reopened to apply the new scaling."
             )
 
             manage_ollama_var = ctk.BooleanVar(value=MANAGE_OLLAMA)
@@ -2660,7 +2740,10 @@ class KiloBuddyDashboard:
                 command = lambda: self.show_tutorial()
             )
             show_tutorial_btn.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(10 * WINDOW_SCALING), int(10 * WINDOW_SCALING)))
-            
+
+            version_label = ctk.CTkLabel(scroll_frame, text=f"Version: {VERSION}", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(20 * WINDOW_SCALING)), text_color="#818181")
+            version_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
+
             status_label = ctk.CTkLabel(settings_window, text="", font=ctk.CTkFont(family=self.stacksans_light_family, size=int(28 * WINDOW_SCALING)), text_color="#FFEE58")
             status_label.pack(anchor="w", padx=int(20 * WINDOW_SCALING), pady=(int(3 * WINDOW_SCALING), 0))
 
@@ -2676,6 +2759,8 @@ class KiloBuddyDashboard:
                 claude_value = claude_entry.get().strip()
                 manage_ollama_value = manage_ollama_var.get()
                 update_pref_value = update_pref_var.get()
+                new_scaling_value = new_scaling_multiplier
+                inactivity_value = inactivity_entry.get().strip()
 
                 if not preference_value:
                     status_label.configure(text="AI provider preference may not be empty.")
@@ -2721,6 +2806,14 @@ class KiloBuddyDashboard:
                     status_label.configure(text="Max turns must be an integer greater than 0.")
                     return
 
+                try:
+                    inactivity_int = int(inactivity_value)
+                    if inactivity_int < -1:
+                        raise ValueError
+                except ValueError:
+                    status_label.configure(text="Inactivity timeout must be an integer greater than or equal to -1.")
+                    return
+
                 if gemini_value and (" " in gemini_value or len(gemini_value) < 20):
                     status_label.configure(text="Gemini key must be at least 20 chars or blank.")
                     return
@@ -2731,7 +2824,11 @@ class KiloBuddyDashboard:
                     status_label.configure(text="Claude key must be at least 20 chars or blank.")
                     return
 
-                global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS
+                if new_scaling_value < 0.1 or new_scaling_value > 2.0:
+                    status_label.configure(text="Window scaling must be between 0.1 and 2.0.")
+                    return
+
+                global AI_PREFERENCE, WAKE_WORD, API_TIMEOUT, GEMINI_API_KEY, CHATGPT_API_KEY, CLAUDE_API_KEY, MANAGE_OLLAMA, UPDATES, TRUNCATION_LENGTH, MAX_MESSAGES, MAX_TURNS, WINDOW_SCALING_MULTIPLIER, INACTIVITY_TIMEOUT
                 AI_PREFERENCE = ", ".join(parsed)
                 WAKE_WORD = wake_value
                 API_TIMEOUT = timeout_int
@@ -2743,6 +2840,11 @@ class KiloBuddyDashboard:
                 TRUNCATION_LENGTH = truncation_int
                 MAX_MESSAGES = max_messages_int
                 MAX_TURNS = max_turns_int
+                INACTIVITY_TIMEOUT = inactivity_int
+
+                if new_scaling_value != WINDOW_SCALING_MULTIPLIER:
+                    WINDOW_SCALING_MULTIPLIER = new_scaling_value
+                    populate_scaling()
 
                 if save_settings():
                     status_label.configure(text="Settings saved successfully.", text_color="#81C784")
@@ -3134,17 +3236,6 @@ def show_dashboard():
     global DASHBOARD_ROOT
     dashboard = KiloBuddyDashboard(DASHBOARD_ROOT)
     dashboard.show()
-    # try:
-    #     base_dir = os.path.dirname(os.path.abspath(__file__))
-    #     StackSans_EL = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-ExtraLight.ttf"), size=9)
-    #     StackSans_L = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-Light.ttf"), size=12)
-    #     StackSans_M = tkFont.Font(file=os.path.join(base_dir, "StackSans-Text-Medium.ttf"), size=22)
-    # except:
-    #     StackSans_EL = ("Arial", 10)
-    #     StackSans_L = ("Arial", 12)
-    #     StackSans_M = ("Arial", 22)
-    # dashboard = KiloBuddyDashboard()
-    # dashboard.run()
 
 # Show failure notification popup
 def show_failure_notification(message):
@@ -3416,13 +3507,13 @@ def check_for_updates():
         print(f"ERROR: Failed to check for updates: {e}\nERROR 140")
         return None
 
-# Main Method that controls KiloBuddy
+# Handle termination signals
 def handle_signal(signum, frame):
     print(f"\nINFO: Signal {signum} received, stopping KiloBuddy...")
     request_kilobuddy_stop()
     sys.exit(0)
 
-
+# Main Method that controls KiloBuddy
 def main():
     if not initialize():
         print("FATAL: Failed to initialize KiloBuddy. Exiting.\nFATAL 2")
@@ -3459,19 +3550,37 @@ def start_voice_listening():
 
 # Retrieves the system scaling and returns a scaling factor
 def populate_scaling():
-    global WINDOW_SCALING
+    global WINDOW_SCALING, WINDOW_SCALING_MULTIPLIER
+
+    # Retrieves the logical DPI used in the system
+    def get_logical_dpi():
+        if platform.system() == "Linux":
+            try:
+                full = subprocess.run(["xrdb", "-query"], check=True, capture_output=True, text=True)
+                for line in full.stdout.splitlines():
+                    if line.startswith("Xft.dpi:"):
+                        return float(line.split(":")[1].strip())
+            except Exception as e:
+                print(f"WARNING: Failed to retrieve logical DPI: {e}")
+                return 96.0
+        if platform.system() == "Windows":
+            try:
+                ctypes.windll.user32.SetProcessDpiAwarenessContext(-4)
+            except Exception as e:
+                try:
+                    ctypes.windll.user32.SetProcessDPIAware(2)
+                except Exception as e:
+                    print(f"WARNING: Failed to set DPI awareness: {e}")
+            return ctypes.windll.user32.GetDpiForSystem()
+        if platform.system() == "Darwin":
+            return 192.0 # gives window scaling 1
+        return 96.0
+
     try:
-        if platform.system() != "Darwin":
-            from PyQt5.QtWidgets import QApplication
-            app = QApplication([])
-            screen = app.primaryScreen()
-            logical_dpi = screen.logicalDotsPerInch()
-            app.quit()
-            base_dpi = 192.0 # Logical DPI the interface was designed for
-            WINDOW_SCALING = logical_dpi / base_dpi
-            print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
-        else:
-            WINDOW_SCALING = 1.0
+        logical_dpi = get_logical_dpi()
+        base_dpi = 192.0 # Logical DPI the interface was designed for
+        WINDOW_SCALING = WINDOW_SCALING_MULTIPLIER * (logical_dpi / base_dpi)
+        print(f"INFO: Scaling factor applied: {WINDOW_SCALING:.2f} (Logical DPI: {logical_dpi})")
     except Exception as e:
         print(f"WARNING: Failed to retrieve system scaling: {e}\nWARN 316")
         WINDOW_SCALING = 1.0

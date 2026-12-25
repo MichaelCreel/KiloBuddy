@@ -176,6 +176,18 @@
 155 - Failed to parse first launch setting.
     This means that the script had an unknown error while reading the first launch setting from 'settings'. The app will fallback to the default 'true' and will not fail.
 
+156 - Invalid window scaling multiplier value.
+    This means that the script read a value from 'settings' for the window scaling multiplier that was not a valid decimal value greater than 0.1. The app will not fail, but will use the default window scaling multiplier.
+
+157 - Failed to parse window scaling multiplier.
+    This means that the script had an unknown error while reading the window scaling multiplier from 'settings'. The app will fallback to the default window scaling multiplier and will not fail.
+
+158 - Invalid inactivity timeout value.
+    This means that the script read a value from 'settings' for the inactivity timeout that was not a valid integer greater or equal to -1. The app will not fail, but will use the default inactivity timeout.
+
+159 - Failed to parse inactivity timeout.
+    This means that the script had an unknown error while reading the inactivity timeout from 'settings'. The app will fallback to the default inactivity timeout and will not fail.
+
 # WARN (301+)
 
 301 - Failed to properly retrieve update type preference.
@@ -237,3 +249,9 @@
 
 320 - Failed to properly initialize first launch setting.
     This means that the script failed to read the first launch setting from the 'settings' file. The app will fallback to the default 'true' and will not fail.
+
+321 - Failed to properly initialize window scaling multiplier.
+    This means that the script failed to read the window scaling multiplier from the 'settings' file. The app will fallback to the default '1.0' and will not fail.
+
+322 - Failed to properly initialize inactivity timeout.
+    This means that the script failed to read the inactivity timeout from the 'settings' file. The app will fallback to the default '60' minutes and will not fail.
